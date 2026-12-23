@@ -241,6 +241,7 @@ a.pthumb:hover { border-color: var(--accent); }
 .figure figcaption { font: 12.5px/1.5 var(--mono); color: var(--muted); margin-top: 10px; }
 .figure.shot img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #0b0d10; }
 .article-head + .figure.shot { margin: 32px 0 0; }
+.figure.video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; background: #0b0d10; }
 .shot-pair { display: grid; gap: 20px; margin: 28px 0; align-items: start; }
 .shot-pair .figure { margin: 0; }
 @media (min-width: 640px) { .shot-pair { grid-template-columns: 0.42fr 1fr; } }
