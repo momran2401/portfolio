@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taco Rush: an arcade game on a microcontroller | Mustafa Omran</title>
+  <meta name="description" content="An arcade game I wrote in bare-metal C on a TI MSPM0 microcontroller: 60 Hz interrupt-driven engine, 11 kHz sampled audio through a hand-built resistor DAC, and about 2.3 KB of RAM.">
+  <link rel="canonical" href="https://www.mustafaomran.com/projects/tacorush.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Mustafa Omran">
+  <meta property="og:title" content="Taco Rush: an arcade game on a microcontroller">
+  <meta property="og:description" content="An arcade game I wrote in bare-metal C on a TI MSPM0 microcontroller: 60 Hz interrupt-driven engine, 11 kHz sampled audio through a hand-built resistor DAC, and about 2.3 KB of RAM.">
+  <meta property="og:url" content="https://www.mustafaomran.com/projects/tacorush.html">
+  <meta property="og:image" content="https://www.mustafaomran.com/assets/img/mustafa.jpg">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="../assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/paper.css">
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Mustafa Omran, home"><span class="sig" aria-hidden="true"></span><span class="sr-only">Mustafa Omran</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#projects">Projects</a>
+      <a class="hide-sm" href="../index.html#publications">Publications</a>
+      <a href="../assets/MustafaOmran_Resume.pdf">Resume</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumbs"><a href="../index.html#projects">Projects</a> / Taco Rush</p>
+  <div class="article-head">
+    <p class="meta">ECE 419K Embedded Systems, UT Austin<span class="sep">/</span>Final project<span class="sep">/</span>Nov to Dec 2026</p>
+    <h1>Taco Rush</h1>
+    <p class="dek">A full arcade game with no operating system and no game engine. I wrote it in C, straight on the chip, in about 2.3 KB of RAM.</p>
+    <ul class="tags"><li>C</li><li>TI MSPM0G3507</li><li>ARM Cortex-M0+</li><li>Interrupts</li><li>ADC / DAC</li><li>ST7735 LCD</li></ul>
+  </div>
+
+  <article class="article narrow">
+
+    <figure class="figure video">
+      <iframe src="https://www.youtube-nocookie.com/embed/Kze-gr8S0Q4" title="Taco Rush demo video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <figcaption>Three-minute demo: gameplay, controls, and the circuit. <a href="https://www.youtube.com/watch?v=Kze-gr8S0Q4" rel="noopener">Watch on YouTube</a></figcaption>
+    </figure>
+
+    <div class="stats">
+      <div class="stat"><b>60 Hz</b><span>game engine</span></div>
+      <div class="stat"><b>11.025 kHz</b><span>audio output</span></div>
+      <div class="stat"><b>2.3 KB</b><span>RAM, stack included</span></div>
+      <div class="stat"><b>35 KB</b><span>flash, art and sound included</span></div>
+    </div>
+
+    <h2>What it is</h2>
+    <p>I built this as my final project for Embedded Systems, from the wiring to the game itself. You slide a potentiometer to move a longhorn along the bottom of the screen. Tacos are worth a point, golden tacos are worth five, and an exam costs you a life. You get three lives and three shields. Every five points, everything falls a little faster.</p>
+    <p>It runs on a TI MSPM0G3507, an 80 MHz ARM Cortex-M0+, wired up on a breadboard. The buttons, LEDs, DAC, and sound timer are all set up by writing to the chip's registers directly.</p>
+
+    <h2>The hardware</h2>
+    <ul>
+      <li>A 128 by 160 color LCD (ST7735).</li>
+      <li>A slide potentiometer, read by the chip's ADC.</li>
+      <li>Two push buttons: one for the shield, one to pause and start.</li>
+      <li>A 5-bit DAC made from binary-weighted resistors, driving a speaker.</li>
+      <li>The LaunchPad's LED: blue while the shield is up, red when you get hit.</li>
+    </ul>
+
+    <h2>How it runs</h2>
+    <p>Two interrupts and one main loop share the work:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>What</th><th>How often</th><th>Job</th></tr></thead>
+      <tbody>
+        <tr><td>Game timer</td><td>60 Hz</td><td>Read the slider and buttons, move everything, check for hits, start sounds</td></tr>
+        <tr><td>Sound timer</td><td>11.025 kHz</td><td>Send one audio sample to the DAC</td></tr>
+        <tr><td>Main loop</td><td>Once per game tick</td><td>Draw to the LCD</td></tr>
+      </tbody>
+    </table></div>
+    <p>Drawing to the LCD is slow, so it never happens inside an interrupt. The game timer updates the state and sets a semaphore, and the main loop draws when it sees it. Sound has the higher priority: about 184 audio samples go out for every game tick, and a late one is something you can hear.</p>
+
+    <h2>Problems worth mentioning</h2>
+    <h3>The longhorn jumped around</h3>
+    <p>A single bad ADC reading was enough to throw the player across the screen. I take the middle of the last three readings, so one spike gets thrown out.</p>
+    <h3>Whole pixels were too coarse</h3>
+    <p>At 60 updates a second, one pixel per tick is already fast. Speeds are stored in eighths of a pixel, and the leftover fraction carries over to the next tick. The fall speed goes from about 22 to 120 pixels a second in small, even steps, without any floating point.</p>
+    <h3>Too much time spent drawing</h3>
+    <p>The first version redrew every sprite 60 times a second, even when nothing had moved. At the starting speed, a taco sits still on five of every eight ticks. Now a sprite is redrawn only when it moves, with just enough black rows on top to erase its own trail. The longhorn works the same way: it erases only the strip it just left.</p>
+    <p>To check it, I ran the real game code on a computer through 60 simulated games and counted every pixel. The new version sends 36% fewer pixels to the screen over a full game, and 66% fewer at the starting speed.</p>
+    <p>That saves processor time too, because the chip waits while each byte goes out to the display. From the bytes sent and the 8 MHz display clock, I estimate CPU load drops from about 15% to 10% over a full game, and to about 5% at the starting speed.</p>
+
+    <h2>Extras</h2>
+    <p>The whole game runs in English or Spanish, and you pick on the start screen with the slider. I also wrote four small test programs for the sprites, inputs, sound, and text, so I could check each part by itself before putting them together.</p>
+
+    <div class="next">
+      <a href="lidar.html">← LiDAR device</a>
+      <a href="hexacopter.html">Next: Hexacopter rebuild →</a>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <h2>Let's talk.</h2>
+    <div class="links">
+      <a class="btn primary" href="mailto:momran@utexas.edu">momran@utexas.edu</a>
+      <a class="btn" href="https://www.linkedin.com/in/mustafaahmedomran" rel="noopener">LinkedIn</a>
+      <a class="btn" href="https://github.com/momran2401" rel="noopener">GitHub</a>
+      <a class="btn" href="../assets/MustafaOmran_Resume.pdf">Resume</a>
+    </div>
+    <small>© 2026 Mustafa Omran</small>
+  </div>
+</footer>
+
+</body>
+</html>
